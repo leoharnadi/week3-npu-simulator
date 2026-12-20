@@ -1,6 +1,14 @@
 """Mini NPU Simulator: classify 3x3 patterns (X, +) with MAC operations."""
 
+import json
+import os
+
 SIZE = 3  # the grid is SIZE x SIZE
+
+# Files are kept next to this script, whatever folder the program is run from.
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_FILE = os.path.join(BASE_DIR, "data.json")
+RESULT_FILE = os.path.join(BASE_DIR, "result.json")
 
 # Reference patterns (templates): 1 = filled cell, 0 = empty cell.
 TEMPLATES = {
@@ -98,6 +106,77 @@ def classify(grid):
     return result, scores
 
 
+# ---------- Level 3: reading and writing JSON ----------
+
+def load_patterns(path):
+    """Read a JSON file and return its "patterns" list.
+
+    Raises FileNotFoundError if the file is missing, ValueError if it is not
+    valid JSON or has no "patterns" list, and OSError for other read errors.
+    """
+    with open(path, "r", encoding="utf-8") as file:
+        data = json.load(file)
+    if not isinstance(data, dict) or not isinstance(data.get("patterns"), list):
+        raise ValueError('no "patterns" list')
+    return data["patterns"]
+
+
+def save_json(path, data):
+    """Save data as JSON (UTF-8, indent 2, non-ASCII text kept as is).
+
+    Writes a temporary file first, then replaces the real file in one step,
+    so a crash while writing never leaves a half-written file.
+    Raises OSError if the file cannot be written.
+    """
+    temp_path = path + ".tmp"
+    with open(temp_path, "w", encoding="utf-8") as file:
+        json.dump(data, file, indent=2, ensure_ascii=False)
+    os.replace(temp_path, path)
+
+
+def ask_yes_no(prompt):
+    """Ask until the user enters y or n (any case). Return True for y."""
+    while True:
+        answer = input(prompt).strip().lower()
+        if answer == "y":
+            return True
+        if answer == "n":
+            return False
+        print("  Please enter y or n.")
+
+
+def ask_id():
+    """Ask for a non-empty name (id) for the array."""
+    while True:
+        pattern_id = input("Name to save (id): ").strip()
+        if pattern_id:
+            return pattern_id
+        print("  The name cannot be empty. Please try again.")
+
+
+def save_pattern(pattern_id, grid):
+    """Append one array to data.json and save it. Create the file if missing.
+
+    If data.json exists but cannot be read, nothing is saved, so the
+    existing file is never overwritten.
+    """
+    try:
+        patterns = load_patterns(DATA_FILE)
+    except FileNotFoundError:
+        patterns = []
+    except (OSError, ValueError) as error:
+        print(f"data.json could not be read ({error}). The array was not saved.")
+        return
+
+    patterns.append({"id": pattern_id, "grid": grid})
+    try:
+        save_json(DATA_FILE, {"patterns": patterns})
+    except OSError as error:
+        print(f"data.json could not be saved ({error}).")
+        return
+    print(f"Saved to data.json. ({len(patterns)} total)")
+
+
 def format_scores(scores):
     """Format scores like "X=5, +=1"."""
     return ", ".join(f"{name}={score}" for name, score in scores.items())
@@ -125,6 +204,9 @@ def mode_user_input():
     print()
     print(f"[MAC score] {format_scores(scores)}")
     print(f"[Result] {result}")
+
+    if ask_yes_no("Save to data.json? (y/n): "):
+        save_pattern(ask_id(), grid)
 
 
 def mode_analyze():
