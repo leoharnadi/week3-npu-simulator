@@ -208,6 +208,12 @@ def analyze_pattern(item, position):
     return {"id": pattern_id, "label": label, "scores": scores}
 
 
+def draw_grid(grid):
+    """Print the grid with ■ for a filled cell (1) and □ for an empty cell (0)."""
+    for row in grid:
+        print(" ".join("■" if value == 1 else "□" for value in row))
+
+
 def format_scores(scores):
     """Format scores like "X=5, +=1"."""
     return ", ".join(f"{name}={score}" for name, score in scores.items())
@@ -230,6 +236,8 @@ def mode_user_input():
     print()
     print("Enter the 3x3 array, 3 values per row (0 or 1, separated by spaces)")
     grid = input_grid()
+    print()
+    draw_grid(grid)
 
     result, scores = classify(grid)
     print()
