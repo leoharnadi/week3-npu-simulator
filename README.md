@@ -1,13 +1,13 @@
 # Mini NPU Simulator
 
-Classifies a 3×3 pattern of 0s and 1s as **X** or **+** using MAC
-(multiply-accumulate) operations. Written in Python with only the standard
-library (`json`, `os`).
+A Python program that classifies a 3×3 grid of 0s and 1s as an **X** or a **+**
+using MAC (multiply-accumulate) operations. It uses only the standard library
+(`json` and `os`).
 
 ## How It Works
 
-Each input is compared with two reference patterns (templates).
-1 is a filled cell, 0 is an empty cell.
+The program compares each input with two reference patterns, called templates.
+A 1 represents a filled cell and a 0 represents an empty cell.
 
 ```
 X template      + template
@@ -16,22 +16,22 @@ X template      + template
 1 0 1           0 1 0
 ```
 
-For each template, the program multiplies the cells at the same position
-and adds up the results. This is a **MAC operation** (multiply, then accumulate):
+To score an input against a template, each input cell is multiplied by the
+template cell in the same position, and the products are added to a running
+total. This multiply-then-accumulate step is the MAC operation, and a 3×3 grid
+requires 9 of them per template.
 
 ```
-score = Σ input[i][j] × template[i][j]     (9 MAC operations per template)
+score = Σ input[i][j] × template[i][j]
 ```
 
-The score counts how many filled cells overlap. The template with the higher
-score is the result. If the scores are equal, the result is **UNKNOWN**.
-
-This is the same idea an NPU uses: the template is the *weights*, the input
-is the *data*, and the score is one neuron's output.
+Because every cell is either 0 or 1, the score equals the number of filled
+cells the input shares with the template. The template with the higher score
+determines the result. When both scores are equal, the result is UNKNOWN.
 
 ## How to Run
 
-You need **Python 3.10 or higher**.
+Python 3.10 or later is required.
 
 ```bash
 git clone https://github.com/leoharnadi/week3-npu-simulator.git
@@ -39,34 +39,37 @@ cd week3-npu-simulator
 python3 npu_sim.py
 ```
 
-On Windows, use `python npu_sim.py`.
+On Windows, use `python npu_sim.py` instead.
 
-| Menu | What it does |
-|------|--------------|
-| 1. User input (3x3) | Type a 3×3 array row by row. Shows the MAC scores and the result, then asks if you want to save it to `data.json`. |
-| 2. Analyze data.json | Classifies every array in `data.json`, prints the results and saves them to `result.json`. |
-| 3. Show template list | Shows every template in use. *(bonus)* |
-| 4. Extra templates (-, \|) | Turns the `-` and `\|` templates on or off. Off by default. *(bonus)* |
-| 5. Scoring | Switches between normal, penalty and bipolar scoring. Normal by default. *(bonus)* |
-| 0. Exit | Closes the program. |
+| Option | Description |
+|--------|-------------|
+| 1. User input (3x3) | Enter a grid row by row. The program displays the scores and the result, then offers to save the grid to `data.json`. |
+| 2. Analyze data.json | Classifies every grid in `data.json`, prints the results, and writes them to `result.json`. |
+| 3. Show template list | Displays the templates currently in use. |
+| 4. Extra templates (-, \|) | Enables or disables the `-` and `\|` templates. Disabled by default. |
+| 5. Scoring | Switches between normal, penalty, and bipolar scoring. Normal by default. |
+| 0. Exit | Ends the program. |
 
-**Input checks**
+Options 3 to 5 belong to the bonus challenges described below.
 
-- A row must have exactly 3 values, and each value must be 0 or 1.
-  A wrong row shows the reason, and only that row is asked again.
-- Saved names (ids) cannot be empty or already used.
-- Any other menu choice shows `Please choose 0 to 5.`
-- Ctrl+C never shows an error. The program just exits.
+### Input Validation
+
+- Each row must contain exactly 3 values, and each value must be 0 or 1.
+  An invalid row produces a message explaining the problem, and only that
+  row is requested again.
+- A saved name (id) cannot be empty or duplicate an id already in `data.json`.
+- Any unavailable menu choice produces `Please choose 0 to 5.`
+- Pressing Ctrl+C exits the program cleanly, without an error trace.
 
 ## Sample Runs
 
-These runs were recorded before the bonus features were added, so they match
-the assignment's examples exactly. With the default settings, the results are
-still the same. The only differences now are the extra menu options (3–5),
-the invalid-choice message (`Please choose 0 to 5.`), and the ■□ drawing that
-Mode 1 prints after the input.
+The following runs were recorded before the bonus features were added, so they
+match the examples in the assignment. With the default settings the results are
+unchanged. The current version differs only in its additional menu options, the
+invalid-choice message (`Please choose 0 to 5.`), and the grid drawing that
+Mode 1 prints after input.
 
-**Mode 1:** enter an array (Row 2 is wrong at first), see the result, and save it.
+Mode 1, with an intentional error in Row 2:
 
 ```
 Select: 1
@@ -85,7 +88,7 @@ Name to save (id): my_x
 Saved to data.json. (1 total)
 ```
 
-**Mode 2:** analyze the 6 example arrays.
+Mode 2, using the 6 example grids from the assignment:
 
 ```
 Select: 2
@@ -100,8 +103,8 @@ p6: INVALID (Not a 3x3 array)
 Results saved to result.json.
 ```
 
-**Error cases:** `data.json` is missing, an invalid menu choice, then exit.
-(The menu is printed again before each `Select:`; it is left out here.)
+Error handling for a missing `data.json`, an unavailable menu option, and
+exiting. The menu printed before each `Select:` is omitted.
 
 ```
 Select: 2
@@ -114,8 +117,8 @@ Select: 0
 Exiting the program.
 ```
 
-**Final analysis:** the 6 example arrays plus 2 arrays saved with Mode 1
-(`p7`, `p8`). This is the run that created the submitted `result.json`.
+The final run that produced the `result.json` in this repository. It contains
+the 6 example grids together with `p7` and `p8`, which were saved through Mode 1.
 
 ```
 Select: 2
@@ -138,11 +141,12 @@ Both the X and + templates have 5 filled cells within the 3x3 grid. By completel
 filling the grid, all of the cells of both templates are overlapping, producing
 a score of 5 for each of them. Since both values are the same, UNKNOWN is returned.
 
-## Bonus Features
+## Bonus Challenges
 
-### 1. Drawing the array
+### Grid Drawing
 
-After you enter an array in Mode 1, it is drawn with ■ (1) and □ (0):
+After a grid is entered in Mode 1, it is drawn with ■ for filled cells and □
+for empty cells:
 
 ```
 Row 3: 1 0 1
@@ -154,9 +158,10 @@ Row 3: 1 0 1
 [MAC score] X=5, +=1
 ```
 
-### 2. New patterns: `-` and `|`
+### Additional Templates: `-` and `|`
 
-Menu 4 adds two templates. Menu 3 shows them:
+Option 4 adds a horizontal line template and a vertical line template, both of
+which can be viewed with option 3:
 
 ```
 -          |
@@ -165,21 +170,24 @@ Menu 4 adds two templates. Menu 3 shows them:
 □ □ □      □ ■ □
 ```
 
-**Problem:** with normal scoring, a perfect `-` or `|` input is **UNKNOWN**:
+Under normal scoring, however, these templates cannot win. A perfect horizontal
+line is classified as UNKNOWN:
 
 ```
 Horizontal line   X=1, +=3, -=3, |=1   -> UNKNOWN
 ```
 
-The `-` template is part of the `+` template. A horizontal line overlaps
-3 cells of `-` and also 3 cells of `+`, so the scores tie. Normal MAC only
-counts the cells that overlap. It does not care about cells that are missing,
-so the new templates can never win.
+The `-` shape lies entirely within the `+` shape, so a horizontal line overlaps
+3 cells of each template and the scores tie. Normal MAC scoring rewards
+overlapping cells but does not penalize missing ones, which means `+` always
+scores at least as high as `-` or `|`.
 
-### 3. Penalty templates (empty cells = −1)
+### Penalty Templates
 
-Menu 5 → `penalty`. The empty cells of each template become −1, so a filled
-input cell in the wrong place costs 1 point.
+The assignment asks whether changing the empty template cells from 0 to −1
+allows the all-1s grid to be classified. This corresponds to the `penalty`
+setting in option 5, where a filled input cell in a position the template
+leaves empty costs one point.
 
 | Input | X | + | Result |
 |-------|---|---|--------|
@@ -187,20 +195,22 @@ input cell in the wrong place costs 1 point.
 | Complete + | −3 | 5 | + |
 | X, bottom-right missing | 4 | −2 | X |
 | + with an extra bottom-right cell | −2 | 4 | + |
-| All 9 cells are 1 | 1 | 1 | **UNKNOWN** |
+| All 9 cells are 1 | 1 | 1 | UNKNOWN |
 
-**Result: all 1s still cannot be told apart.** Both templates have 5 filled
-cells (+1 each) and 4 empty cells (−1 each), so both scores are 5 − 4 = 1.
+The all-1s grid remains UNKNOWN. Each template has 5 filled cells (+1 each) and
+4 empty cells (−1 each), and an all-1s input covers all of them, so both scores
+are 5 − 4 = 1.
 
-It also does **not** fix the `-` / `|` problem. A horizontal line has no
-cells on the empty cells of `+`, so there is no penalty: `+` = 3, `-` = 3,
-still UNKNOWN.
+The penalty also does not resolve the `-` and `|` issue. A horizontal line
+does not cover any empty cell of `+`, so `+` receives no penalty and the scores
+remain tied at 3.
 
-### 4. Extra: bipolar scoring
+### Bipolar Scoring
 
-Menu 5 → `bipolar`. Now the **input** also uses −1 for empty cells. Every cell
-that matches the template is +1, and every cell that does not match is −1.
-This way, missing cells also lower the score.
+Because the penalty applies only to the template, a further variant was tested
+in which the input's empty cells are also treated as −1 (the `bipolar`
+setting). Each cell where the input and template agree adds 1, and each cell
+where they disagree subtracts 1, so missing cells now lower a template's score.
 
 | Input | X | + | - | \| | Result |
 |-------|---|---|---|---|--------|
@@ -208,32 +218,33 @@ This way, missing cells also lower the score.
 | Complete + | −7 | 9 | 5 | 5 | + |
 | X, bottom-right missing | 7 | −5 | −1 | −1 | X |
 | + with an extra bottom-right cell | −5 | 7 | 3 | 3 | + |
-| All 9 cells are 1 | 1 | 1 | −3 | −3 | **UNKNOWN** |
-| Horizontal line | −3 | 5 | **9** | 1 | **-** |
-| Vertical line | −3 | 5 | 1 | **9** | **\|** |
+| All 9 cells are 1 | 1 | 1 | −3 | −3 | UNKNOWN |
+| Horizontal line | −3 | 5 | 9 | 1 | - |
+| Vertical line | −3 | 5 | 1 | 9 | \| |
 
-**Bipolar fixes the `-` / `|` problem.** The horizontal line now misses
-2 cells of `+`, which costs points, so `-` wins (9 vs 5).
+Bipolar scoring resolves the line issue: a horizontal line is missing 2 cells
+of `+`, which lowers `+` to 5 while `-` reaches the maximum of 9.
 
-**All 1s is still UNKNOWN, and that is correct.** It differs from X in
-4 cells and from + in 4 cells. It is equally close to both, so no scoring
-method can pick one.
+The all-1s grid still produces UNKNOWN, which is the expected outcome. It
+differs from X in 4 cells and from + in 4 cells, making it equally close to
+both, so no scoring method can distinguish between them.
 
-With the default settings (extra templates off, normal scoring), the program
-gives exactly the results in the submitted `result.json`.
+All bonus features are disabled by default. With the default settings, the
+program produces exactly the results contained in this repository's
+`result.json`.
 
 ## Files
 
 ```
 week3-npu-simulator/
-├── npu_sim.py        # The program
-├── data.json         # Input arrays (6 examples + 2 saved with Mode 1)
-├── result.json       # Results of analyzing data.json (Mode 2)
+├── npu_sim.py      # Program source
+├── data.json       # Input grids (6 examples + 2 saved through Mode 1)
+├── result.json     # Mode 2 results for data.json
 ├── README.md
 └── .gitignore
 ```
 
-**`data.json`**: a list of arrays under `patterns`. Each has an `id` and a `grid`.
+`data.json` stores the grids in a `patterns` list, each with an `id` and a `grid`:
 
 ```json
 {
@@ -243,8 +254,8 @@ week3-npu-simulator/
 }
 ```
 
-**`result.json`**: one result per array under `results`. A valid array has
-`scores`. An invalid array has `error` instead.
+`result.json` stores one entry per grid in a `results` list. Valid grids
+include their `scores`, while invalid grids include an `error` message instead:
 
 ```json
 {
@@ -257,16 +268,16 @@ week3-npu-simulator/
 
 ## Functions
 
-| Function | What it does |
-|----------|--------------|
-| `parse_row(text)` | Turns `"1 0 1"` into `[1, 0, 1]`. Raises `ValueError` for a wrong count or value. |
-| `input_grid()` | Asks for Row 1–3 and returns a 3×3 list. Asks again for a wrong row. |
-| `validate_grid(grid)` | Checks that an array from the file is 3×3 and only has 0 or 1. |
-| `mac_score(grid, template)` | Multiplies and accumulates with nested loops (no `sum()`). |
-| `classify(grid)` | Returns the result and scores, e.g. `("X", {"X": 5, "+": 1})`. |
-| `load_patterns(path)` | Reads the `patterns` list from a JSON file. |
-| `save_json(path, data)` | Saves JSON as UTF-8 with `indent=2` and `ensure_ascii=False`. |
-| `main()` | Runs the menu until the user chooses 0. |
-| `draw_grid(grid)` | Draws an array with ■ and □. *(bonus)* |
-| `active_templates()` | Returns the templates in use, based on menu 4 and 5. *(bonus)* |
-| `to_signed(grid)` | Changes 0 to −1, for penalty and bipolar scoring. *(bonus)* |
+| Function | Description |
+|----------|-------------|
+| `parse_row(text)` | Converts `"1 0 1"` into `[1, 0, 1]`, raising `ValueError` for an invalid row |
+| `input_grid()` | Requests the 3 rows and returns the grid |
+| `validate_grid(grid)` | Checks that a grid read from a file is 3×3 and contains only 0s and 1s |
+| `mac_score(grid, template)` | Performs the MAC operation using nested loops, without `sum()` |
+| `classify(grid)` | Returns the result and the scores, e.g. `("X", {"X": 5, "+": 1})` |
+| `load_patterns(path)` | Reads the `patterns` list from a JSON file |
+| `save_json(path, data)` | Writes JSON as UTF-8 with `indent=2` and `ensure_ascii=False` |
+| `main()` | Runs the menu until 0 is selected |
+| `draw_grid(grid)` | Draws a grid using ■ and □ |
+| `active_templates()` | Returns the templates in use, based on options 4 and 5 |
+| `to_signed(grid)` | Converts 0s to −1s for penalty and bipolar scoring |
