@@ -125,9 +125,9 @@ Results saved to result.json.
 
 ## Why All 9 Cells Being 1 Gives UNKNOWN
 
-Each template has exactly 5 filled cells. When every input cell is 1, every
-filled cell of both templates overlaps with the input, so both scores are 5.
-The scores are equal, so the program cannot pick one, and the result is UNKNOWN.
+Both the X and + template has 5 filled cells within the 3x3 grid. By completely
+filling the grid, all of the cells of both templates are overlapping, producing
+a score of 5 for each of them. Since both values are the same, UNKNOWN is returned.
 
 ## Files
 
