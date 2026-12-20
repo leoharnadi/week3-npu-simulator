@@ -38,26 +38,34 @@ EXTRA_TEMPLATES = {
     ],
 }
 
+# Scoring modes (menu 5 cycles through them):
+#   normal:  input 0/1, template 0/1  -> counts overlapping filled cells
+#   penalty: input 0/1, template 1/-1 -> a filled input cell on an empty
+#            template cell costs 1 point
+#   bipolar: input 1/-1, template 1/-1 -> every matching cell is +1 and every
+#            mismatch is -1, so missing cells also lower the score
+SCORING_MODES = ("normal", "penalty", "bipolar")
+
 # Menu toggles. A dict can be changed inside functions without "global".
-settings = {"extra": False, "penalty": False}
+settings = {"extra": False, "scoring": "normal"}
 
 
-def to_penalty(template):
-    """Return a copy of template with empty cells (0) changed to -1."""
-    return [[1 if value == 1 else -1 for value in row] for row in template]
+def to_signed(grid):
+    """Return a copy of grid with 0 changed to -1 (1 stays 1)."""
+    return [[1 if value == 1 else -1 for value in row] for row in grid]
 
 
 def active_templates():
     """Return the templates in use.
 
-    The 2 base ones, plus - and | if turned on. With penalty templates on,
-    every empty cell is -1, so a filled input cell there lowers the score.
+    The 2 base ones, plus - and | if turned on. In penalty and bipolar
+    scoring, every empty template cell is -1.
     """
     templates = dict(TEMPLATES)  # a copy, so TEMPLATES itself never changes
     if settings["extra"]:
         templates.update(EXTRA_TEMPLATES)
-    if settings["penalty"]:
-        templates = {name: to_penalty(t) for name, t in templates.items()}
+    if settings["scoring"] != "normal":
+        templates = {name: to_signed(t) for name, t in templates.items()}
     return templates
 
 
@@ -132,6 +140,9 @@ def classify(grid):
     or "UNKNOWN" if more than one template shares the highest score.
     scores looks like {"X": 5, "+": 1} (plus "-" and "|" if turned on).
     """
+    if settings["scoring"] == "bipolar":
+        grid = to_signed(grid)  # the input is also 1/-1
+
     scores = {}
     for name, template in active_templates().items():
         scores[name] = mac_score(grid, template)
@@ -264,8 +275,8 @@ def print_numbers(grid):
 def show_templates():
     """Menu 3: show every template that is currently in use.
 
-    Normal templates are drawn with ■ and □. Penalty templates contain -1,
-    so they are printed as numbers.
+    Normal templates are drawn with ■ and □. In penalty and bipolar scoring
+    the templates contain -1, so they are printed as numbers.
     """
     templates = active_templates()
     print()
@@ -273,7 +284,7 @@ def show_templates():
     for name, template in templates.items():
         print()
         print(name)
-        if settings["penalty"]:
+        if settings["scoring"] != "normal":
             print_numbers(template)
         else:
             draw_grid(template)
@@ -285,10 +296,11 @@ def toggle_extra():
     print(f"Extra templates (-, |) are now {on_off(settings['extra'])}.")
 
 
-def toggle_penalty():
-    """Menu 5: turn penalty templates (empty cells = -1) on or off."""
-    settings["penalty"] = not settings["penalty"]
-    print(f"Penalty templates are now {on_off(settings['penalty'])}.")
+def next_scoring_mode():
+    """Menu 5: switch to the next scoring mode (normal -> penalty -> bipolar)."""
+    index = SCORING_MODES.index(settings["scoring"])
+    settings["scoring"] = SCORING_MODES[(index + 1) % len(SCORING_MODES)]
+    print(f"Scoring is now {settings['scoring']}.")
 
 
 def format_scores(scores):
@@ -307,7 +319,7 @@ def print_menu():
     print("2. Analyze data.json")
     print("3. Show template list")
     print(f"4. Extra templates (-, |): {on_off(settings['extra'])}")
-    print(f"5. Penalty templates: {on_off(settings['penalty'])}")
+    print(f"5. Scoring: {settings['scoring']} (normal / penalty / bipolar)")
     print("0. Exit")
 
 
@@ -379,7 +391,7 @@ def main():
             elif choice == "4":
                 toggle_extra()
             elif choice == "5":
-                toggle_penalty()
+                next_scoring_mode()
             elif choice == "0":
                 print("Exiting the program.")
                 break
