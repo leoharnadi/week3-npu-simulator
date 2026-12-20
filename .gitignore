@@ -9,4 +9,7 @@ venv/
 .idea/
 .DS_Store
 
+# Temporary files from saving (only left behind if the program crashes mid-save)
+*.json.tmp
+
 # Note: data.json and result.json are deliverables, so they are NOT ignored.

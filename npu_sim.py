@@ -186,6 +186,28 @@ def save_pattern(grid):
     print(f"Saved to data.json. ({len(patterns)} total)")
 
 
+def analyze_pattern(item, position):
+    """Classify one entry from data.json, print its line, and return its result.
+
+    position (1, 2, ...) is used as the id ("#3") if the entry has no text id.
+    An invalid entry gets the label "INVALID" and an error instead of scores.
+    """
+    has_id = isinstance(item, dict) and isinstance(item.get("id"), str) and item["id"]
+    pattern_id = item["id"] if has_id else f"#{position}"
+
+    try:
+        if not isinstance(item, dict) or "grid" not in item:
+            raise ValueError("Missing grid")
+        validate_grid(item["grid"])
+    except ValueError as error:
+        print(f"{pattern_id}: INVALID ({error})")
+        return {"id": pattern_id, "label": "INVALID", "error": str(error)}
+
+    label, scores = classify(item["grid"])
+    print(f"{pattern_id}: {label} ({format_scores(scores)})")
+    return {"id": pattern_id, "label": label, "scores": scores}
+
+
 def format_scores(scores):
     """Format scores like "X=5, +=1"."""
     return ", ".join(f"{name}={score}" for name, score in scores.items())
@@ -219,9 +241,34 @@ def mode_user_input():
 
 
 def mode_analyze():
-    """Mode 2: classify every array in data.json and save the results."""
+    """Mode 2: classify every array in data.json and save the results.
+
+    A missing or broken data.json prints a message and returns to the menu.
+    Invalid arrays are recorded as INVALID and the rest are still processed.
+    """
+    try:
+        patterns = load_patterns(DATA_FILE)
+    except FileNotFoundError:
+        print("data.json not found.")
+        return
+    except (OSError, ValueError) as error:
+        print(f"data.json has an invalid format ({error}).")
+        return
+
     print()
-    print("[Analyze data.json] Coming soon.")
+    noun = "array" if len(patterns) == 1 else "arrays"
+    print(f"[Analyze data.json] {len(patterns)} {noun}")
+
+    results = []
+    for position, item in enumerate(patterns, start=1):
+        results.append(analyze_pattern(item, position))
+
+    try:
+        save_json(RESULT_FILE, {"results": results})
+    except OSError as error:
+        print(f"result.json could not be saved ({error}).")
+        return
+    print("Results saved to result.json.")
 
 
 def main():
