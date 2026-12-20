@@ -24,6 +24,31 @@ TEMPLATES = {
     ],
 }
 
+# Bonus templates, only used when turned on in the menu (option 4).
+EXTRA_TEMPLATES = {
+    "-": [
+        [0, 0, 0],
+        [1, 1, 1],
+        [0, 0, 0],
+    ],
+    "|": [
+        [0, 1, 0],
+        [0, 1, 0],
+        [0, 1, 0],
+    ],
+}
+
+# Menu toggles. A dict can be changed inside functions without "global".
+settings = {"extra": False}
+
+
+def active_templates():
+    """Return the templates in use: the 2 base ones, plus - and | if turned on."""
+    templates = dict(TEMPLATES)  # a copy, so TEMPLATES itself never changes
+    if settings["extra"]:
+        templates.update(EXTRA_TEMPLATES)
+    return templates
+
 
 # ---------- Level 1: 3x3 array input ----------
 
@@ -92,12 +117,12 @@ def mac_score(grid, template):
 def classify(grid):
     """Return (result, scores) for a valid grid.
 
-    result is the template name with the highest score ("X" or "+"),
+    result is the name of the template with the highest score,
     or "UNKNOWN" if more than one template shares the highest score.
-    scores looks like {"X": 5, "+": 1}.
+    scores looks like {"X": 5, "+": 1} (plus "-" and "|" if turned on).
     """
     scores = {}
-    for name, template in TEMPLATES.items():
+    for name, template in active_templates().items():
         scores[name] = mac_score(grid, template)
 
     best = max(scores.values())
@@ -214,6 +239,28 @@ def draw_grid(grid):
         print(" ".join("■" if value == 1 else "□" for value in row))
 
 
+def on_off(flag):
+    """Return "ON" or "OFF" for a True/False setting."""
+    return "ON" if flag else "OFF"
+
+
+def show_templates():
+    """Menu 3: draw every template that is currently in use."""
+    templates = active_templates()
+    print()
+    print(f"[Template list] {len(templates)} templates")
+    for name, template in templates.items():
+        print()
+        print(name)
+        draw_grid(template)
+
+
+def toggle_extra():
+    """Menu 4: turn the - and | templates on or off."""
+    settings["extra"] = not settings["extra"]
+    print(f"Extra templates (-, |) are now {on_off(settings['extra'])}.")
+
+
 def format_scores(scores):
     """Format scores like "X=5, +=1"."""
     return ", ".join(f"{name}={score}" for name, score in scores.items())
@@ -228,6 +275,8 @@ def print_menu():
     print("[Select Mode]")
     print("1. User input (3x3)")
     print("2. Analyze data.json")
+    print("3. Show template list")
+    print(f"4. Extra templates (-, |): {on_off(settings['extra'])}")
     print("0. Exit")
 
 
@@ -294,11 +343,15 @@ def main():
                 mode_user_input()
             elif choice == "2":
                 mode_analyze()
+            elif choice == "3":
+                show_templates()
+            elif choice == "4":
+                toggle_extra()
             elif choice == "0":
                 print("Exiting the program.")
                 break
             else:
-                print("Please choose 0, 1, or 2.")
+                print("Please choose 0 to 4.")
             print()
     except (KeyboardInterrupt, EOFError):
         print()
