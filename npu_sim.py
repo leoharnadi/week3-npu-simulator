@@ -98,6 +98,13 @@ def classify(grid):
     return result, scores
 
 
+def format_scores(scores):
+    """Format scores like "X=5, +=1"."""
+    return ", ".join(f"{name}={score}" for name, score in scores.items())
+
+
+# ---------- Level 4: menu ----------
+
 def print_menu():
     """Print the main menu."""
     print("=== Mini NPU Simulator ===")
@@ -111,7 +118,13 @@ def print_menu():
 def mode_user_input():
     """Mode 1: enter a 3x3 array, show the MAC scores and result, optionally save."""
     print()
-    print("[User input] Coming soon.")
+    print("Enter the 3x3 array, 3 values per row (0 or 1, separated by spaces)")
+    grid = input_grid()
+
+    result, scores = classify(grid)
+    print()
+    print(f"[MAC score] {format_scores(scores)}")
+    print(f"[Result] {result}")
 
 
 def mode_analyze():
@@ -121,21 +134,29 @@ def mode_analyze():
 
 
 def main():
-    """Show the menu and run the chosen mode until the user chooses 0."""
-    while True:
-        print_menu()
-        choice = input("Select: ").strip()
+    """Show the menu and run the chosen mode until the user chooses 0.
 
-        if choice == "1":
-            mode_user_input()
-        elif choice == "2":
-            mode_analyze()
-        elif choice == "0":
-            print("Exiting the program.")
-            break
-        else:
-            print("Please choose 0, 1, or 2.")
+    Ctrl+C (KeyboardInterrupt) or a closed input stream (EOFError) also
+    exits cleanly, so the program never stops with a traceback.
+    """
+    try:
+        while True:
+            print_menu()
+            choice = input("Select: ").strip()
+
+            if choice == "1":
+                mode_user_input()
+            elif choice == "2":
+                mode_analyze()
+            elif choice == "0":
+                print("Exiting the program.")
+                break
+            else:
+                print("Please choose 0, 1, or 2.")
+            print()
+    except (KeyboardInterrupt, EOFError):
         print()
+        print("Exiting the program.")
 
 
 if __name__ == "__main__":
