@@ -2,6 +2,20 @@
 
 SIZE = 3  # the grid is SIZE x SIZE
 
+# Reference patterns (templates): 1 = filled cell, 0 = empty cell.
+TEMPLATES = {
+    "X": [
+        [1, 0, 1],
+        [0, 1, 0],
+        [1, 0, 1],
+    ],
+    "+": [
+        [0, 1, 0],
+        [1, 1, 1],
+        [0, 1, 0],
+    ],
+}
+
 
 # ---------- Level 1: 3x3 array input ----------
 
@@ -35,6 +49,53 @@ def input_grid():
             except ValueError as error:
                 print(f"  Invalid input: {error}. Please try again.")
     return grid
+
+
+# ---------- Level 2: MAC score and classification ----------
+
+def validate_grid(grid):
+    """Raise ValueError unless grid is 3 rows x 3 columns of 0 or 1.
+
+    Used for arrays read from data.json, which may contain anything.
+    """
+    if not isinstance(grid, list) or len(grid) != SIZE:
+        raise ValueError("Not a 3x3 array")
+    for row in grid:
+        if not isinstance(row, list) or len(row) != SIZE:
+            raise ValueError("Not a 3x3 array")
+        for value in row:
+            # bool is a subclass of int (true == 1), and 1.0 == 1, so check the type.
+            if isinstance(value, bool) or not isinstance(value, int) or value not in (0, 1):
+                raise ValueError("Values must be 0 or 1")
+
+
+def mac_score(grid, template):
+    """Multiply the values at the same positions and accumulate them.
+
+    One multiply + one add per cell: 9 MAC operations for a 3x3 grid.
+    """
+    score = 0  # the accumulator
+    for i in range(SIZE):
+        for j in range(SIZE):
+            score += grid[i][j] * template[i][j]
+    return score
+
+
+def classify(grid):
+    """Return (result, scores) for a valid grid.
+
+    result is the template name with the highest score ("X" or "+"),
+    or "UNKNOWN" if more than one template shares the highest score.
+    scores looks like {"X": 5, "+": 1}.
+    """
+    scores = {}
+    for name, template in TEMPLATES.items():
+        scores[name] = mac_score(grid, template)
+
+    best = max(scores.values())
+    winners = [name for name, score in scores.items() if score == best]
+    result = winners[0] if len(winners) == 1 else "UNKNOWN"
+    return result, scores
 
 
 def print_menu():
