@@ -145,20 +145,23 @@ def ask_yes_no(prompt):
         print("  Please enter y or n.")
 
 
-def ask_id():
-    """Ask for a non-empty name (id) for the array."""
+def ask_id(existing_ids):
+    """Ask for a name (id) that is not empty and not already in existing_ids."""
     while True:
         pattern_id = input("Name to save (id): ").strip()
-        if pattern_id:
+        if not pattern_id:
+            print("  The name cannot be empty. Please try again.")
+        elif pattern_id in existing_ids:
+            print(f'  The name "{pattern_id}" already exists. Please try again.')
+        else:
             return pattern_id
-        print("  The name cannot be empty. Please try again.")
 
 
-def save_pattern(pattern_id, grid):
-    """Append one array to data.json and save it. Create the file if missing.
+def save_pattern(grid):
+    """Ask for a unique id, append the array to data.json and save it.
 
-    If data.json exists but cannot be read, nothing is saved, so the
-    existing file is never overwritten.
+    Creates data.json if it is missing. If data.json exists but cannot be
+    read, nothing is saved, so the existing file is never overwritten.
     """
     try:
         patterns = load_patterns(DATA_FILE)
@@ -168,6 +171,12 @@ def save_pattern(pattern_id, grid):
         print(f"data.json could not be read ({error}). The array was not saved.")
         return
 
+    # Only text ids matter here; a hand-edited file may contain anything.
+    existing_ids = {
+        item["id"] for item in patterns
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    }
+    pattern_id = ask_id(existing_ids)
     patterns.append({"id": pattern_id, "grid": grid})
     try:
         save_json(DATA_FILE, {"patterns": patterns})
@@ -206,7 +215,7 @@ def mode_user_input():
     print(f"[Result] {result}")
 
     if ask_yes_no("Save to data.json? (y/n): "):
-        save_pattern(ask_id(), grid)
+        save_pattern(grid)
 
 
 def mode_analyze():
